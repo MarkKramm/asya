@@ -31,7 +31,7 @@ import {
 const RECIPIENT_NAME = "Melody";
 const BIRTHDAY_LINE = "Happy 23rd Birthday";
 const NOTE =
-  "aaaaa yay Happyy Hapiii Birthday!! i miss youuuu. Hope you have a really sweet day todayyyy!. Congratss sa work!! I'm so so sooo proud of you 🥺🫂. Sana marami pang magandang bagay mangyari sayo, and sana maging okay ka palagi. Wishing you the best of luck with everythinggg 🥺💗";
+  "aaaaa yay Happyy Hapiii Birthday!! i miss youuuu sm. Hope you have a really sweet day todayyyy!. Congratss sa work!! I'm so so sooo proud of you 🥺🫂. Sana marami pang magandang bagay mangyari sayo, and sana maging okay ka palagi. Wishing you the best of luck with everythinggg 🥺💗";
 const SIGNATURE = "JM";
 const CLOSING_LINE = "the world's a little kinder with people like you in it.";
 
