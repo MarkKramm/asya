@@ -8,15 +8,65 @@ import {
   type PointerEvent,
 } from "react";
 
+import {
+  playBlowOut,
+  playCardChime,
+  playRevealChord,
+  playRevealWhoosh,
+  playSparkleBurst,
+  playTap,
+  quietAmbient,
+  restoreAmbient,
+  resumeAudio,
+  resumeAudioIfSuspended,
+  setAmbientIntensity,
+  startAmbient,
+  startBirthdayMusic,
+  stopAudio,
+  suspendAudio,
+  toggleMute,
+} from "./audio";
+
 // Personalization: edit these lines before sharing the page.
-const RECIPIENT_NAME = "Bouchra";
-const BIRTHDAY_LINE = "Happy 20th birthday";
+const RECIPIENT_NAME = "Melody";
+const BIRTHDAY_LINE = "Happy 23rd birthday";
 const NOTE =
   "Hope you have a really sweet day todayyyy!. Wishing you a calm, happy year ahead and the best of luck with everythinggg you're working on.";
 const SIGNATURE = "Mark";
 const CLOSING_LINE = "the world's a little kinder with people like you in it.";
 
 const REVEAL_TAPS = 20;
+// As the sky fills up the hint changes, so the page keeps talking to her instead
+// of repeating one line twenty times. Each entry is a fraction of REVEAL_TAPS at
+// which that line takes over. Thresholds are rounded, so the text can never lag
+// the progress dots behind it.
+const TAP_HINTS: ReadonlyArray<readonly [number, string]> = [
+  [0, "tap to reveal"],
+  [0.09, "there's some lights!"],
+  [0.22, "uy ano yonnn"],
+  [0.35, "come closer"],
+  [0.5, "halfway there!"],
+  [0.65, "galingggg aaa"],
+  [0.83, "malapit naa!"],
+];
+const ONE_MORE_TAP = "one more little tap";
+
+// Resolves which hint belongs to a tap count, and how many progress dots that
+// hint has earned. Both come out of one walk so they can never disagree.
+function tapHintFor(taps: number): { text: string; at: number } {
+  if (taps >= REVEAL_TAPS - 1) return { text: ONE_MORE_TAP, at: REVEAL_TAPS - 1 };
+  let text = TAP_HINTS[0][1];
+  let at = 0;
+  for (const [fraction, label] of TAP_HINTS) {
+    const threshold = Math.round(fraction * REVEAL_TAPS);
+    if (taps >= threshold) {
+      text = label;
+      at = threshold;
+    }
+  }
+  return { text, at };
+}
+
 const HOLD_DURATION = 5_000;
 const LOOK_UP_DURATION = 2_200;
 const RING_CIRCUMFERENCE = 2 * Math.PI * 25;
@@ -450,6 +500,7 @@ export default function App() {
   const [showCard, setShowCard] = useState(false);
   const [cardClosing, setCardClosing] = useState(false);
   const [viewport, setViewport] = useState({ width: 390, height: 844 });
+  const [muted, setMutedState] = useState(false);
 
   const appRef = useRef<HTMLElement>(null);
   const interactionRef = useRef<HTMLElement>(null);
@@ -484,7 +535,9 @@ export default function App() {
 
   useEffect(() => {
     if (scene !== "reveal" || tapCount !== REVEAL_TAPS) return;
-    const timer = window.setTimeout(() => setScene("wish"), 1_700);
+    // The sound update stretched this pause so the reveal chord and the whoosh
+    // have room to resolve before the wish scene takes over.
+    const timer = window.setTimeout(() => setScene("wish"), 2_800);
     return () => window.clearTimeout(timer);
   }, [tapCount, scene]);
 
@@ -499,8 +552,14 @@ export default function App() {
 
   useEffect(() => {
     if (scene !== "look-up") return;
+    restoreAmbient();
     const timer = window.setTimeout(() => setScene("closing"), LOOK_UP_DURATION);
     return () => window.clearTimeout(timer);
+  }, [scene]);
+
+  useEffect(() => {
+    if (scene !== "closing") return;
+    startBirthdayMusic();
   }, [scene]);
 
   useEffect(() => {
@@ -525,15 +584,33 @@ export default function App() {
         setSwipeProgress(0);
       }
     };
+    // Audio follows the same rule: it never *starts* here, it only pauses and
+    // resumes, so a backgrounded tab goes quiet and a returning one picks back up.
     const onVisibility = () => {
-      if (document.hidden) pauseGesture();
+      if (document.hidden) {
+        pauseGesture();
+        suspendAudio();
+      } else {
+        resumeAudioIfSuspended();
+      }
     };
+    const onPageHide = () => {
+      pauseGesture();
+      suspendAudio();
+    };
+    const onPageShow = () => resumeAudioIfSuspended();
     window.addEventListener("resize", pauseGesture);
-    window.addEventListener("blur", pauseGesture);
+    window.addEventListener("blur", onPageHide);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("focus", onPageShow);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.removeEventListener("resize", pauseGesture);
-      window.removeEventListener("blur", pauseGesture);
+      window.removeEventListener("blur", onPageHide);
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("focus", onPageShow);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [envelopeOpened]);
@@ -541,6 +618,7 @@ export default function App() {
   useEffect(() => () => {
     if (holdFrameRef.current !== null) cancelAnimationFrame(holdFrameRef.current);
     timersRef.current.forEach((timer) => window.clearTimeout(timer));
+    stopAudio();
   }, []);
 
   const later = (callback: () => void, delay: number) => {
@@ -557,8 +635,19 @@ export default function App() {
     if (tapCountRef.current >= REVEAL_TAPS) return;
     // A synchronous guard keeps rapid taps at exactly twenty, including batched events.
     tapCountRef.current += 1;
-    setTapCount(tapCountRef.current);
+    const count = tapCountRef.current;
+    setTapCount(count);
     addRipple(point.x, point.y);
+    // The first tap is also the gesture that unlocks the audio clock, so the
+    // ambience is created on a real interaction rather than on page load.
+    resumeAudio();
+    startAmbient();
+    setAmbientIntensity(count / REVEAL_TAPS);
+    playTap(count - 1, REVEAL_TAPS, (point.x / viewport.width) * 2 - 1);
+    if (count === REVEAL_TAPS) {
+      playRevealChord();
+      playRevealWhoosh();
+    }
   };
 
   const handleRevealPointer = (event: PointerEvent<HTMLElement>) => {
@@ -600,6 +689,9 @@ export default function App() {
         holdFrameRef.current = null;
         setHolding(false);
         setCandleOut(true);
+        // The breath and the sparkles land together the instant the flame dies.
+        playBlowOut();
+        playSparkleBurst();
         later(() => setScene("envelope"), 1_900);
         return;
       }
@@ -633,7 +725,11 @@ export default function App() {
     setSwipe(1);
     setSwiping(false);
     setEnvelopeOpened(true);
-    later(() => setShowCard(true), 420);
+    quietAmbient();
+    later(() => {
+      setShowCard(true);
+      playCardChime();
+    }, 420);
   };
 
   const handleSwipePointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -669,7 +765,14 @@ export default function App() {
     if (!cardClosing) setCardClosing(true);
   };
 
+  const handleToggleSound = () => {
+    // Tapping the toggle is itself a gesture, so it may start the clock too.
+    resumeAudio();
+    setMutedState(toggleMute());
+  };
+
   const revealComplete = tapCount === REVEAL_TAPS;
+  const revealHint = tapHintFor(tapCount);
   const lookingUp = scene === "look-up" || scene === "closing";
   const compactLandscape = viewport.width > viewport.height && viewport.height <= 600;
   const picnicScale = Math.min(
@@ -688,11 +791,34 @@ export default function App() {
       <h1 className="sr-only">A birthday greeting for {RECIPIENT_NAME}</h1>
       <Sky closing={lookingUp} showStar={scene === "closing"} />
 
+      <button
+        type="button"
+        className="sound-toggle"
+        aria-pressed={muted}
+        aria-label={muted ? "Turn the sound on" : "Turn the sound off"}
+        onClick={handleToggleSound}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M11.5 5 7 8.6H3.6v6.8H7l4.5 3.6Z" />
+          {muted ? (
+            <path d="m16.4 9.4 5.1 5.2m0-5.2-5.1 5.2" />
+          ) : (
+            <>
+              <path d="M15.4 9.6a4 4 0 0 1 0 4.8" />
+              <path d="M18.2 7.2a7.6 7.6 0 0 1 0 9.6" />
+            </>
+          )}
+        </svg>
+      </button>
+
       <PicnicScene
         revealProgress={tapCount / REVEAL_TAPS}
         taps={tapCount}
         isRevealing={scene === "reveal" && !revealComplete}
-        candleLit={scene === "wish"}
+        // The candle catches as soon as the last light lands, not when the wish
+        // scene begins - so the cake is already glowing during the pause while
+        // the reveal chord resolves.
+        candleLit={revealComplete || scene === "wish"}
         holdProgress={holdProgress}
         candleOut={candleOut}
         showWishEffects={scene === "wish" && candleOut}
@@ -733,11 +859,14 @@ export default function App() {
         >
           <div className={`gesture-hint tap-hint ${revealComplete ? "is-hidden" : ""}`}>
             <span className="tap-dot" />
-            {tapCount === 0 ? "tap to reveal" : tapCount === REVEAL_TAPS - 1 ? "one more little tap" : "keep tapping..."}
+            {/* Keying the span on its own text remounts it whenever the hint
+                changes, which restarts the fade so each new line announces
+                itself instead of swapping silently. */}
+            <span className="tap-hint-text" key={revealHint.text}>{revealHint.text}</span>
           </div>
           <div className={`tap-progress ${revealComplete ? "is-hidden" : ""}`} aria-hidden="true">
             {Array.from({ length: REVEAL_TAPS }, (_, index) => (
-              <span key={index} className={`tap-progress-dot ${index < tapCount ? "is-lit" : ""}`} />
+              <span key={index} className={`tap-progress-dot ${index < revealHint.at ? "is-lit" : ""}`} />
             ))}
           </div>
           <p className="sr-only" role="status">{tapCount} of {REVEAL_TAPS} little lights gathered.</p>
