@@ -29,9 +29,9 @@ import {
 
 // Personalization: edit these lines before sharing the page.
 const RECIPIENT_NAME = "Melody";
-const BIRTHDAY_LINE = "Happy 23rd birthday";
+const BIRTHDAY_LINE = "Happy 23rd Birthday";
 const NOTE =
-  "Hope you have a really sweet day todayyyy!. Wishing you a calm, happy year ahead and the best of luck with everythinggg you're working on.";
+  "aaaaa yay Happyy Hapiii Birthday!! i miss youuuu. Hope you have a really sweet day todayyyy!. Congratss sa work!! I'm so so sooo proud of you 🥺🫂. Sana marami pang magandang bagay mangyari sayo, and sana maging okay ka palagi. Wishing you the best of luck with everythinggg 🥺💗";
 const SIGNATURE = "Mark";
 const CLOSING_LINE = "the world's a little kinder with people like you in it.";
 
@@ -476,7 +476,7 @@ function MessageCard({ onClose, closing }: { onClose: () => void; closing: boole
         <button ref={closeRef} className="close-note" type="button" onClick={onClose} aria-label="Close the note" aria-disabled={closing}><span /><span /></button>
         <div className="note-star" aria-hidden="true">*</div>
         <p className="note-kicker">a little note for you</p>
-        <h2 id="birthday-note-title">{BIRTHDAY_LINE},<br />{RECIPIENT_NAME}.</h2>
+        <h2 id="birthday-note-title">{BIRTHDAY_LINE},<br />{RECIPIENT_NAME}!! 💗</h2>
         <p className="note-copy">{NOTE}</p>
         <p className="note-signature">- {SIGNATURE}</p>
         <div className="note-moon" aria-hidden="true" />
