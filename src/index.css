@@ -718,7 +718,9 @@ button { font: inherit; }
   background: rgba(206, 170, 140, 0.22);
 }
 
-/* Layer 4: the top flap, which folds behind the sleeve once it passes 90deg. */
+/* Layer 4: the top flap, which folds behind the sleeve once it passes 90deg.
+   The paper shape sits on an inner face so the seal can ride on top of the flap
+   without being clipped by it. */
 .envelope-flap {
   position: absolute;
   z-index: 4;
@@ -726,14 +728,20 @@ button { font: inherit; }
   right: 0;
   left: 0;
   height: 58px;
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  background: #f0dbc1;
-  box-shadow: inset 0 -3px 5px -3px rgba(150, 111, 92, 0.3);
   transform-origin: 50% 0;
   transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.envelope-flap.is-folded { z-index: 0; background: #e4c7a9; }
+.envelope-flap-face {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: #f0dbc1;
+  box-shadow: inset 0 -3px 5px -3px rgba(150, 111, 92, 0.3);
+}
+
+.envelope-flap.is-folded { z-index: 0; }
+.envelope-flap.is-folded .envelope-flap-face { background: #e4c7a9; }
 
 .is-dragging .envelope-flap { transition: none; }
 
@@ -753,7 +761,9 @@ button { font: inherit; }
 
 .envelope-seal {
   position: absolute;
-  top: 34px;
+  /* 42px measured from the envelope's top edge: the flap sits at top 0 while the
+     old parent (.envelope-front) sat at top 8px, so the seal keeps its old spot. */
+  top: 42px;
   left: 50%;
   z-index: 2;
   display: grid;

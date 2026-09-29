@@ -35,9 +35,9 @@ const NOTE =
 const SIGNATURE = "Mark";
 const CLOSING_LINE = "the world's a little kinder with people like you in it.";
 
-const REVEAL_TAPS = 20;
+const REVEAL_TAPS = 23;
 // As the sky fills up the hint changes, so the page keeps talking to her instead
-// of repeating one line twenty times. Each entry is a fraction of REVEAL_TAPS at
+// of repeating one line for every tap. Each entry is a fraction of REVEAL_TAPS at
 // which that line takes over. Thresholds are rounded, so the text can never lag
 // the progress dots behind it.
 const TAP_HINTS: ReadonlyArray<readonly [number, string]> = [
@@ -51,20 +51,17 @@ const TAP_HINTS: ReadonlyArray<readonly [number, string]> = [
 ];
 const ONE_MORE_TAP = "one more little tap";
 
-// Resolves which hint belongs to a tap count, and how many progress dots that
-// hint has earned. Both come out of one walk so they can never disagree.
-function tapHintFor(taps: number): { text: string; at: number } {
-  if (taps >= REVEAL_TAPS - 1) return { text: ONE_MORE_TAP, at: REVEAL_TAPS - 1 };
+// Resolves which hint belongs to a tap count. The progress dots deliberately do
+// not come from this ladder: they light one per tap, so every tap is visible
+// right away instead of waiting for the next threshold to tick over.
+function tapHintFor(taps: number): string {
+  if (taps >= REVEAL_TAPS - 1) return ONE_MORE_TAP;
   let text = TAP_HINTS[0][1];
-  let at = 0;
   for (const [fraction, label] of TAP_HINTS) {
     const threshold = Math.round(fraction * REVEAL_TAPS);
-    if (taps >= threshold) {
-      text = label;
-      at = threshold;
-    }
+    if (taps >= threshold) text = label;
   }
-  return { text, at };
+  return text;
 }
 
 const HOLD_DURATION = 5_000;
@@ -264,12 +261,16 @@ function Envelope({
         </div>
         <div className="envelope-front">
           <span className="envelope-front-fold" />
-          <span className="envelope-seal">*</span>
         </div>
+        {/* The seal is a child of the flap, so it rests on top of the paper and
+            folds away with it instead of being left behind on the pocket. */}
         <div
           className={`envelope-flap ${flapFolded ? "is-folded" : ""}`}
           style={{ transform: `perspective(320px) rotateX(${flapRotation}deg)` }}
-        />
+        >
+          <span className="envelope-flap-face" />
+          <span className="envelope-seal">*</span>
+        </div>
       </div>
     </div>
   );
@@ -633,7 +634,7 @@ export default function App() {
 
   const gatherLight = (point: Point) => {
     if (tapCountRef.current >= REVEAL_TAPS) return;
-    // A synchronous guard keeps rapid taps at exactly twenty, including batched events.
+    // A synchronous guard keeps rapid taps at exactly the goal, including batched events.
     tapCountRef.current += 1;
     const count = tapCountRef.current;
     setTapCount(count);
@@ -862,15 +863,15 @@ export default function App() {
             {/* Keying the span on its own text remounts it whenever the hint
                 changes, which restarts the fade so each new line announces
                 itself instead of swapping silently. */}
-            <span className="tap-hint-text" key={revealHint.text}>{revealHint.text}</span>
+            <span className="tap-hint-text" key={revealHint}>{revealHint}</span>
           </div>
           <div className={`tap-progress ${revealComplete ? "is-hidden" : ""}`} aria-hidden="true">
             {Array.from({ length: REVEAL_TAPS }, (_, index) => (
-              <span key={index} className={`tap-progress-dot ${index < revealHint.at ? "is-lit" : ""}`} />
+              <span key={index} className={`tap-progress-dot ${index < tapCount ? "is-lit" : ""}`} />
             ))}
           </div>
           <p className="sr-only" role="status">{tapCount} of {REVEAL_TAPS} little lights gathered.</p>
-          {revealComplete && <div className="found-message" role="status"><span>*</span> 20 lights gathered!!!... and you found it ✨ <span>*</span></div>}
+          {revealComplete && <div className="found-message" role="status"><span>*</span> {REVEAL_TAPS} lights gathered!!!... and you found it ✨ <span>*</span></div>}
         </section>
       )}
 

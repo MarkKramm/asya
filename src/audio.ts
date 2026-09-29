@@ -8,7 +8,7 @@ const MASTER_VOLUME = 0.5;
 const AMBIENT_VOLUME = 0.055;
 const AMBIENT_QUIET = 0.015;
 
-// The twenty taps climb this pentatonic ladder as the meadow lights up, so the
+// The taps climb this pentatonic ladder as the meadow lights up, so the
 // reveal always lands on a consonant note no matter how fast someone taps.
 const TAP_LADDER = [
   261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5,
@@ -140,7 +140,7 @@ export function playTap(index: number, total: number, pan: number): void {
   playNote(TAP_LADDER[step], pan, now(), 0.2, 0.85);
 }
 
-/** Warm chord that lands when the twentieth light is gathered. */
+/** Warm chord that lands when the final light is gathered. */
 export function playRevealChord(): void {
   const time = now();
   [NOTES.C5, NOTES.E5, NOTES.G5, NOTES.C6].forEach((note, index) => {
