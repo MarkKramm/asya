@@ -28,28 +28,30 @@ import {
 } from "./audio";
 
 // Personalization: edit these lines before sharing the page.
-const RECIPIENT_NAME = "Melody";
-const BIRTHDAY_LINE = "Happy 23rd Birthday";
+const RECIPIENT_NAME = "Asya";
+// The non-breaking space keeps "kutlu olsun" on one line, so the heading wraps
+// between "yaşın" and "kutlu" instead of splitting the phrase in half.
+const BIRTHDAY_LINE = "19. yaşın kutlu\u00a0olsun";
 const NOTE =
-  "aaaaa yay Happyy Hapiii Birthday!! i miss youuuu sm. Hope you have a really sweet day todayyyy!. Congratss sa work!! I'm so so sooo proud of you 🥺🫂. Sana marami pang magandang bagay mangyari sayo, and sana maging okay ka palagi. Wishing you the best of luck with everythinggg 🥺💗";
-const SIGNATURE = "JM";
-const CLOSING_LINE = "the world's a little kinder with people like you in it.";
+  "Selam Asyaaa!! Umarım bugün senin kadar tatlı geçer. Önünde sakin, mutlu bir yıl olsun; her şeyde bol şans 🌸✨🌹🎂";
+const SIGNATURE = "Mark";
+const CLOSING_LINE = "senin gibi insanlarla dünya biraz daha sıcak.";
 
-const REVEAL_TAPS = 23;
+const REVEAL_TAPS = 19;
 // As the sky fills up the hint changes, so the page keeps talking to her instead
 // of repeating one line for every tap. Each entry is a fraction of REVEAL_TAPS at
 // which that line takes over. Thresholds are rounded, so the text can never lag
 // the progress dots behind it.
 const TAP_HINTS: ReadonlyArray<readonly [number, string]> = [
-  [0, "tap to reveal"],
-  [0.09, "there's some lights!"],
-  [0.22, "uy ano yonnn"],
-  [0.35, "come closer"],
-  [0.5, "halfway there!"],
-  [0.65, "galingggg aaa"],
-  [0.83, "malapit naa!"],
+  [0, "dokun bakalım"],
+  [0.09, "bir şeyler parlıyor!"],
+  [0.22, "dur, bu ne?"],
+  [0.35, "biraz daha yaklaş"],
+  [0.5, "yarısı oldu!"],
+  [0.65, "bu işte iyisin :)"],
+  [0.83, "az kaldı"],
 ];
-const ONE_MORE_TAP = "one more little tap";
+const ONE_MORE_TAP = "bir dokunuş daha";
 
 // Resolves which hint belongs to a tap count. The progress dots deliberately do
 // not come from this ladder: they light one per tap, so every tap is visible
@@ -246,7 +248,7 @@ function Envelope({
       className={`envelope-hit-area ${interactive ? "is-interactive" : ""}`}
       role={interactive ? "button" : undefined}
       tabIndex={interactive ? 0 : -1}
-      aria-label={interactive ? "Swipe up to open the birthday note" : undefined}
+      aria-label={interactive ? "Doğum günü notunu açmak için yukarı kaydır" : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -473,15 +475,15 @@ function MessageCard({ onClose, closing }: { onClose: () => void; closing: boole
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <button ref={closeRef} className="close-note" type="button" onClick={onClose} aria-label="Close the note" aria-disabled={closing}><span /><span /></button>
+        <button ref={closeRef} className="close-note" type="button" onClick={onClose} aria-label="Notu kapat" aria-disabled={closing}><span /><span /></button>
         <div className="note-star" aria-hidden="true">*</div>
-        <p className="note-kicker">a little note for you</p>
+        <p className="note-kicker">sana küçük bir not</p>
         <h2 id="birthday-note-title">{BIRTHDAY_LINE},<br />{RECIPIENT_NAME}!! 💗</h2>
         <p className="note-copy">{NOTE}</p>
         <p className="note-signature">- {SIGNATURE}</p>
         <div className="note-moon" aria-hidden="true" />
       </article>
-      <p className="note-dismiss-hint">tap ✕ or anywhere to look up</p>
+      <p className="note-dismiss-hint">✕ ya da herhangi bir yere dokun, yukarı bak</p>
     </div>
   );
 }
@@ -789,14 +791,14 @@ export default function App() {
       data-scene={scene}
       style={{ "--picnic-scale": picnicScale } as CSSProperties}
     >
-      <h1 className="sr-only">A birthday greeting for {RECIPIENT_NAME}</h1>
+      <h1 className="sr-only">{RECIPIENT_NAME} için doğum günü mesajı</h1>
       <Sky closing={lookingUp} showStar={scene === "closing"} />
 
       <button
         type="button"
         className="sound-toggle"
         aria-pressed={muted}
-        aria-label={muted ? "Turn the sound on" : "Turn the sound off"}
+        aria-label={muted ? "Sesi aç" : "Sesi kapat"}
         onClick={handleToggleSound}
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -834,8 +836,8 @@ export default function App() {
       />
 
       {scene === "opener" && (
-        <section className="scene opener-scene scene-enter" aria-label="A quiet night sky">
-          <p className="opener-line">someone left you something :)</p>
+        <section className="scene opener-scene scene-enter" aria-label="Sakin bir gece gökyüzü">
+          <p className="opener-line">biri sana bir şey bırakmış :)</p>
           <div className="opener-light" aria-hidden="true"><i /><i /><i /></div>
         </section>
       )}
@@ -843,7 +845,7 @@ export default function App() {
       {scene === "reveal" && (
         <section
           ref={interactionRef}
-          className="scene reveal-scene" aria-label={`Tap to bring the picnic to light. ${REVEAL_TAPS - tapCount} taps left.`}
+          className="scene reveal-scene" aria-label={`Pikniği ışığa kavuşturmak için dokun. ${REVEAL_TAPS - tapCount} dokunuş kaldı.`}
           onPointerDown={handleRevealPointer} onKeyDown={handleRevealKey}
           onPointerUp={() => { lastDirectTapRef.current = performance.now(); }}
           onKeyUp={(event) => {
@@ -870,8 +872,8 @@ export default function App() {
               <span key={index} className={`tap-progress-dot ${index < tapCount ? "is-lit" : ""}`} />
             ))}
           </div>
-          <p className="sr-only" role="status">{tapCount} of {REVEAL_TAPS} little lights gathered.</p>
-          {revealComplete && <div className="found-message" role="status"><span>*</span> {REVEAL_TAPS} lights gathered!!!... and you found it ✨ <span>*</span></div>}
+          <p className="sr-only" role="status">{tapCount}/{REVEAL_TAPS} küçük ışık toplandı.</p>
+          {revealComplete && <div className="found-message" role="status"><span>*</span> {REVEAL_TAPS} ışık toplandı!!!... ve sen buldun ✨ <span>*</span></div>}
         </section>
       )}
 
@@ -886,22 +888,22 @@ export default function App() {
         <section
           ref={interactionRef}
           className="scene wish-scene" role="button" tabIndex={0}
-          aria-label="Hold for five seconds to make a wish"
+          aria-label="Dilek tutmak için beş saniye basılı tut"
           onPointerDown={handleHoldPointerDown} onPointerUp={cancelHold} onPointerCancel={cancelHold}
           onKeyDown={handleHoldKeyDown} onKeyUp={cancelHold} onContextMenu={(event) => event.preventDefault()}
         >
           <div className={`gesture-hint hold-hint ${holding || candleOut ? "is-hidden" : ""}`}>
-            <span className="hold-icon"><i /></span>hold to make a wish<small>take a breath...</small>
+            <span className="hold-icon"><i /></span>dilek tutmak için basılı tut<small>derin bir nefes al...</small>
           </div>
           {(holding || candleOut) && <HoldRing point={holdPoint} progress={holdProgress} complete={candleOut} />}
-          {candleOut && <p className="wish-made" role="status">sent to the stars ✨</p>}
+          {candleOut && <p className="wish-made" role="status">yıldızlara uçtu ✨</p>}
         </section>
       )}
 
       {scene === "envelope" && (
-        <section className="scene envelope-scene scene-enter" aria-label="Open the envelope">
+        <section className="scene envelope-scene scene-enter" aria-label="Zarfı aç">
           <div className={`gesture-hint swipe-hint ${envelopeOpened ? "is-hidden" : ""}`}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6" /></svg>swipe up to open
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6" /></svg>açmak için yukarı kaydır
           </div>
           {swiping && !envelopeOpened && <span className="swipe-trail" style={{ left: swipePoint.x, top: swipePoint.y }} aria-hidden="true" />}
         </section>
@@ -910,7 +912,7 @@ export default function App() {
       {showCard && <MessageCard onClose={dismissCard} closing={cardClosing} />}
 
       {scene === "closing" && (
-        <section className="scene closing-scene scene-enter" aria-label="A final birthday wish">
+        <section className="scene closing-scene scene-enter" aria-label="Son bir doğum günü dileği">
           <svg className="final-smoke" viewBox="0 0 390 800" preserveAspectRatio="none" aria-hidden="true">
             <path d="M142 690C123 627 188 602 161 541C137 486 206 459 185 405C164 351 231 315 216 267C207 236 236 216 235 190" />
           </svg>
