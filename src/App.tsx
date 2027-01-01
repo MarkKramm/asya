@@ -478,9 +478,9 @@ function MessageCard({ onClose, closing }: { onClose: () => void; closing: boole
         <button ref={closeRef} className="close-note" type="button" onClick={onClose} aria-label="Notu kapat" aria-disabled={closing}><span /><span /></button>
         <div className="note-star" aria-hidden="true">*</div>
         <p className="note-kicker">sana küçük bir not</p>
-        <h2 id="birthday-note-title">{BIRTHDAY_LINE},<br />{RECIPIENT_NAME}!! 💗</h2>
+        <h2 id="birthday-note-title">{BIRTHDAY_LINE},<br /><span className="notranslate" translate="no">{RECIPIENT_NAME}</span>!! 💗</h2>
         <p className="note-copy">{NOTE}</p>
-        <p className="note-signature">- {SIGNATURE}</p>
+        <p className="note-signature">- <span className="notranslate" translate="no">{SIGNATURE}</span></p>
         <div className="note-moon" aria-hidden="true" />
       </article>
       <p className="note-dismiss-hint">✕ ya da herhangi bir yere dokun, yukarı bak</p>
@@ -791,7 +791,7 @@ export default function App() {
       data-scene={scene}
       style={{ "--picnic-scale": picnicScale } as CSSProperties}
     >
-      <h1 className="sr-only">{RECIPIENT_NAME} için doğum günü mesajı</h1>
+      <h1 className="sr-only"><span className="notranslate" translate="no">{RECIPIENT_NAME}</span> için doğum günü mesajı</h1>
       <Sky closing={lookingUp} showStar={scene === "closing"} />
 
       <button
