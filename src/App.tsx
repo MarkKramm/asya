@@ -42,14 +42,18 @@ const REVEAL_TAPS = 19;
 // of repeating one line for every tap. Each entry is a fraction of REVEAL_TAPS at
 // which that line takes over. Thresholds are rounded, so the text can never lag
 // the progress dots behind it.
+// Fractions are tuned for REVEAL_TAPS = 19, where they round to taps 0/2/4/7/9/12/15:
+// every line holds 2-3 taps (plus the single closing "one more"), and "yarısı oldu!"
+// lands on tap 9, the true midpoint. The generic 0.09/0.22/0.35/0.5/0.65/0.83 ladder
+// only spaces evenly at 23-24 taps - at 19 it bunched to 2,2,3,3,2,4,2,1.
 const TAP_HINTS: ReadonlyArray<readonly [number, string]> = [
   [0, "dokun bakalım"],
-  [0.09, "bir şeyler parlıyor!"],
-  [0.22, "dur, bu ne?"],
-  [0.35, "biraz daha yaklaş"],
-  [0.5, "yarısı oldu!"],
-  [0.65, "bu işte iyisin :)"],
-  [0.83, "az kaldı"],
+  [0.11, "bir şeyler parlıyor!"],
+  [0.21, "dur, bu ne?"],
+  [0.37, "biraz daha yaklaş"],
+  [0.47, "yarısı oldu!"],
+  [0.63, "bu işte iyisin :)"],
+  [0.79, "az kaldı"],
 ];
 const ONE_MORE_TAP = "bir dokunuş daha";
 
